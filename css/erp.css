@@ -1,0 +1,41 @@
+/* Estilos propios del ERP (el resto viene de styles.css, compartido con Contable PY). */
+.nav-contador:not(:empty) { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--acento); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+.doc-cabecera { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; }
+.doc-cabecera .span-2 { grid-column: span 2; }
+.doc-cabecera .span-4 { grid-column: 1 / -1; }
+.doc-lineas td input, .doc-lineas td select { width: 100%; min-height: 34px; padding: 5px 8px; }
+.doc-lineas td.num input { text-align: right; }
+.doc-lineas td.col-desc { min-width: 220px; }
+.doc-lineas td.col-num { width: 110px; }
+.doc-lineas td.col-chico { width: 80px; }
+.doc-lineas td.total { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.doc-pie { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; margin-top: 12px; }
+.doc-pie .resumen-montos { flex: 1; min-width: 300px; }
+.linea-tiempo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.linea-tiempo li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--superficie-2); }
+.linea-tiempo li.ok { border-left: 3px solid var(--ok, #16a34a); }
+.linea-tiempo li.actual { border-left: 3px solid var(--aviso, #f59e0b); }
+.linea-tiempo li.espera { opacity: .7; border-left: 3px solid var(--borde); }
+.linea-tiempo small { color: var(--tenue); display: block; }
+.flujo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--tenue); }
+.flujo .paso-flujo { padding: 3px 10px; border-radius: 12px; border: 1px solid var(--borde); }
+.flujo .paso-flujo.hecho { background: var(--acento-suave); color: var(--acento-fuerte); border-color: transparent; }
+.flujo .paso-flujo.actual { background: var(--acento); color: #fff; border-color: transparent; }
+.ficha-doc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; margin-bottom: 12px; }
+.ficha-doc div span { display: block; font-size: 11.5px; color: var(--tenue); font-weight: 600; }
+.modulo-tarjeta { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--borde); border-radius: 12px; }
+.modulo-tarjeta .ico { width: 22px; height: 22px; flex: none; color: var(--acento); }
+.modulo-tarjeta p { margin: 2px 0 0; color: var(--tenue); font-size: 12.5px; }
+.grid-modulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.seleccion-fila { width: 18px; height: 18px; }
+@media (max-width: 900px) {
+  .doc-cabecera, .ficha-doc { grid-template-columns: 1fr 1fr; }
+}
+/* Editor de documentos: que el modal nunca supere la pantalla y la tabla de líneas se desplace adentro. */
+.modal-xl { width: min(1120px, calc(100vw - 32px)); }
+.modal-xl .modal-body { min-width: 0; }
+.doc-lineas { min-width: 860px; }
+.doc-lineas td.col-chico select { min-width: 92px; }
+.doc-lineas td:nth-child(1) { width: auto; }
+.doc-pie .resumen-montos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 900px) { .doc-pie .resumen-montos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
