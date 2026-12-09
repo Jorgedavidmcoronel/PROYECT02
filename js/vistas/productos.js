@@ -1,0 +1,101 @@
+// Productos y servicios, depósitos y centros de costo.
+import { vistaABM, insignia, icon } from "../ui.js";
+import { esc, fmtNum } from "../utils.js";
+import { TASAS_IVA } from "../config.js";
+import { conPermisosDe, opcionesCuentas } from "./terceros.js";
+
+const PESTANAS = [
+  { id: "productos", texto: "Productos y servicios", icono: "box" },
+  { id: "depositos", texto: "Depósitos", icono: "building" },
+  { id: "centros", texto: "Centros de costo", icono: "layers" },
+];
+
+const estadoCol = { titulo: "Estado", valor: (f) => (f.activo === false ? "Inactivo" : "Activo"), formato: (v) => insignia(v, v === "Activo" ? "ok" : "neutro") };
+const activo = { nombre: "activo", tipo: "checkbox", textoCheck: "Activo", defecto: true };
+
+export default {
+  async render(contenedor, ctx) {
+    const c2 = conPermisosDe(ctx, "maestros");
+    const cuentas = await opcionesCuentas(ctx);
+    let pestana = sessionStorage.getItem("p02:productos") || "productos";
+    contenedor.innerHTML = `<div class="tabs tabs-scroll">${PESTANAS.map((p) => `<button class="tab" data-tab="${p.id}">${icon(p.icono)}<span>${esc(p.texto)}</span></button>`).join("")}</div><div data-zona></div>`;
+    const zona = contenedor.querySelector("[data-zona]");
+    const comunes = { permisoCrear: "maestros.crear", permisoEditar: "maestros.editar" };
+
+    const vistas = {
+      productos: () =>
+        vistaABM(zona, c2, {
+          ...comunes,
+          titulo: "Productos y servicios",
+          subtitulo: "Lo que se compra y se vende. La tasa de IVA y las cuentas se copian a cada línea del documento.",
+          tituloRegistro: "producto",
+          ruta: () => ctx.rutaEmpresa("productos"),
+          anchoModal: "lg",
+          campos: [
+            { nombre: "codigo", etiqueta: "Código", requerido: true, mayusculas: true },
+            { nombre: "descripcion", etiqueta: "Descripción", requerido: true, ancho: 2 },
+            { nombre: "tipo", etiqueta: "Tipo", tipo: "select", opciones: [{ value: "bien", label: "Bien (controla stock)" }, { value: "servicio", label: "Servicio" }], defecto: "bien" },
+            { nombre: "unidad", etiqueta: "Unidad", defecto: "UN", mayusculas: true },
+            { nombre: "tasa", etiqueta: "IVA", tipo: "select", opciones: TASAS_IVA, defecto: 10 },
+            { nombre: "precioVenta", etiqueta: "Precio de venta (IVA incluido)", tipo: "dinero" },
+            { nombre: "costo", etiqueta: "Costo de referencia", tipo: "dinero" },
+            { nombre: "cuentaCompra", etiqueta: "Cuenta de compra", tipo: "datalist", opciones: cuentas, oculto: !cuentas.length },
+            { nombre: "cuentaVenta", etiqueta: "Cuenta de venta", tipo: "datalist", opciones: cuentas, oculto: !cuentas.length },
+            activo,
+          ],
+          ordenar: (a, b) => String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }),
+          columnas: [
+            { titulo: "Código", campo: "codigo", clase: "mono" },
+            { titulo: "Descripción", campo: "descripcion", formato: (v) => `<strong>${esc(v)}</strong>` },
+            { titulo: "Tipo", campo: "tipo", formato: (v) => insignia(v === "servicio" ? "Servicio" : "Bien", v === "servicio" ? "info" : "acento") },
+            { titulo: "IVA", campo: "tasa", formato: (v) => (Number(v) ? `${v}%` : "Exenta") },
+            { titulo: "Precio", campo: "precioVenta", alinear: "der", formato: (v) => fmtNum(v || 0) },
+            { titulo: "Unidad", campo: "unidad" },
+            estadoCol,
+          ],
+          normalizarAntes: (d, fila, filas) => {
+            d.tasa = Number(d.tasa);
+            const dup = filas.find((f) => String(f.codigo).toUpperCase() === d.codigo && f.id !== fila?.id);
+            if (dup) throw new Error(`El código ${d.codigo} ya está usado por "${dup.descripcion}".`);
+            return d;
+          },
+        }),
+      depositos: () =>
+        vistaABM(zona, c2, {
+          ...comunes,
+          titulo: "Depósitos",
+          subtitulo: "Lugares donde se guarda la mercadería. Se eligen en pedidos y facturas.",
+          tituloRegistro: "depósito",
+          ruta: () => ctx.rutaEmpresa("depositos"),
+          campos: [{ nombre: "nombre", etiqueta: "Nombre", requerido: true }, { nombre: "direccion", etiqueta: "Dirección", ancho: 2 }, activo],
+          ordenar: (a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"),
+          columnas: [{ titulo: "Nombre", campo: "nombre" }, { titulo: "Dirección", campo: "direccion" }, estadoCol],
+        }),
+      centros: () =>
+        vistaABM(zona, c2, {
+          ...comunes,
+          titulo: "Centros de costo",
+          subtitulo: "Permiten separar gastos por área. Las reglas de aprobación pueden depender del centro de costo.",
+          tituloRegistro: "centro de costo",
+          ruta: () => ctx.rutaEmpresa("centrosCosto"),
+          campos: [{ nombre: "codigo", etiqueta: "Código", requerido: true, mayusculas: true }, { nombre: "nombre", etiqueta: "Nombre", requerido: true, ancho: 2 }, activo],
+          ordenar: (a, b) => String(a.codigo).localeCompare(String(b.codigo), "es", { numeric: true }),
+          columnas: [{ titulo: "Código", campo: "codigo", clase: "mono" }, { titulo: "Nombre", campo: "nombre" }, estadoCol],
+          normalizarAntes: (d, fila, filas) => {
+            if (filas.some((f) => f.codigo === d.codigo && f.id !== fila?.id)) throw new Error(`El código ${d.codigo} ya existe.`);
+            return d;
+          },
+        }),
+    };
+
+    const abrir = (id) => {
+      pestana = id;
+      sessionStorage.setItem("p02:productos", id);
+      contenedor.querySelectorAll(".tab").forEach((t) => t.classList.toggle("activo", t.dataset.tab === id));
+      zona.innerHTML = "";
+      vistas[id]();
+    };
+    contenedor.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => abrir(t.dataset.tab)));
+    abrir(vistas[pestana] ? pestana : "productos");
+  },
+};
