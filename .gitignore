@@ -1,0 +1,4 @@
+node_modules/
+*.log
+reglas-consola.rules
+.firebase/
